@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <p>Hello,</p>
+    <p>Somebody, hopefully you, signed up with this e-mail address.</p>
+    <p><a href="{{ link }}">Activate the account</a></p>
+    <p>Token: <code>{{ token }}</code></p>
+    <p>You will be asked {% if social %}to sign in with Facebook again{% else %}for the password you chose at sign-up{% endif %}. If you do not know it, use "forgot password" instead.</p>
+    <p>The link works once and expires. If you did not sign up, do not open it: ignore this message.</p>
+  </body>
+</html>

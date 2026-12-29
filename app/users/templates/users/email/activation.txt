@@ -1,0 +1,12 @@
+{% autoescape off %}Hello,
+
+Somebody, hopefully you, signed up with this e-mail address. To activate the account, open:
+
+{{ link }}
+
+Token: {{ token }}
+
+You will be asked {% if social %}to sign in with Facebook again{% else %}for the password you chose at sign-up{% endif %}. If you do not know it, use "forgot password" instead.
+
+The link works once and expires. If you did not sign up, do not open it: ignore this message.
+{% endautoescape %}

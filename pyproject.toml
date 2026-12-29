@@ -1,0 +1,30 @@
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["app"]
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "DJ"]
+ignore = [
+    "S105", # configuration keys that contain the word "secret"
+    "DJ001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S"]
+
+[tool.pytest.ini_options]
+pythonpath = ["app"]
+testpaths = ["app"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers --ds=config.settings.test"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*", "app/manage.py", "app/config/asgi.py", "app/config/wsgi.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

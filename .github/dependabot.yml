@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+    ignore:
+      # A new major version cannot read the existing data volume: upgrade by dump and restore.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+      # Odd minor versions are the mainline branch of nginx; this project follows stable.
+      - dependency-name: nginxinc/nginx-unprivileged
+        update-types: ["version-update:semver-minor"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    # One pull request for all of them: separate ones conflict with each other.
+    groups:
+      actions: { patterns: ["*"] }

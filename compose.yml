@@ -1,0 +1,96 @@
+# Local development: source is mounted, the server reloads on change.
+name: django-sample
+
+x-app: &app
+  image: django-sample-dev:latest
+  environment: &env
+    SECRET_KEY: ${SECRET_KEY:-dev-only-secret-key-do-not-use-in-production}
+    POSTGRES_DB: ${POSTGRES_DB:-django}
+    POSTGRES_USER: ${POSTGRES_USER:-django}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-django}
+    POSTGRES_HOST: db
+    REDIS_HOST: redis
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    AUTH_THROTTLE_RATE: ${AUTH_THROTTLE_RATE:-60/min}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+    FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+  # Match the host user so files created in the mount stay yours.
+  user: "${APP_UID:-1000}:${APP_GID:-1000}"
+  volumes:
+    - .:/srv
+
+# Background processes start after `web`, which has applied the migrations by then.
+x-background: &background
+  <<: *app
+  pull_policy: never
+  healthcheck:
+    disable: true
+  depends_on:
+    web:
+      condition: service_healthy
+
+services:
+  web:
+    <<: *app
+    build:
+      context: .
+      target: dev
+    environment:
+      <<: *env
+      RUN_MIGRATIONS: "true"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  worker:
+    <<: *background
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=2"]
+
+  beat:
+    <<: *background
+    command: ["celery", "-A", "config", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-django}
+      POSTGRES_USER: ${POSTGRES_USER:-django}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-django}
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Catches every outgoing mail: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  db_data:

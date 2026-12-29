@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+
+# Environments
+.env
+.env.*
+!.env.example
+.venv/
+
+# Tests and tools
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+# Files produced at runtime
+/static/
+/media/
+celerybeat-schedule*
+*.log
+*.db
